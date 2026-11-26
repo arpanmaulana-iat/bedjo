@@ -17,7 +17,8 @@
 <meta property="og:url" content="./" id="ogUrl">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo_bejo.jpeg" type="image/jpeg">
+<link rel="apple-touch-icon" href="assets/logo_bejo.jpeg">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
 /* ===== 1. DASAR & TOKEN ===== */
@@ -398,7 +399,7 @@ iframe[src*="netlify"],[class*="netlify" i],[id*="netlify" i],[data-netlify-badg
 
 <header class="nav">
   <a class="brand" href="#/" aria-label="Beranda">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBE7B4"/><stop offset=".5" stop-color="#F2C866"/><stop offset="1" stop-color="#3FD9BC"/></linearGradient></defs><path d="M20 2l4.6 6.9 8.2-1.7-1.7 8.2L38 20l-6.9 4.6 1.7 8.2-8.2-1.7L20 38l-4.6-6.9-8.2 1.7 1.7-8.2L2 20l6.9-4.6-1.7-8.2 8.2 1.7z" fill="none" stroke="url(#bm)" stroke-width="1.6"/><circle cx="20" cy="20" r="7" fill="none" stroke="url(#bm)" stroke-width="1.2"/><circle cx="20" cy="20" r="2.4" fill="url(#bm)"/></svg>
+    <img src="assets/logo_bejo.jpeg" alt="Logo Bedjo" style="width:34px;height:34px;border-radius:8px;object-fit:cover;background:#fff;flex-shrink:0">
     <span><b>Bedjo Sempro</b><small id="brandSub">IAT B · 2023</small></span>
   </a>
   <nav class="navlinks" id="navlinks" aria-label="Navigasi utama">
@@ -628,6 +629,7 @@ iframe[src*="netlify"],[class*="netlify" i],[id*="netlify" i],[data-netlify-badg
       <div class="collective reveal" id="collective"></div>
       <div class="panel reveal">
         <h3>Kirim ke grup</h3>
+        <div class="field" style="margin-top:10px"><label class="lbl" for="colFilterSel">Tampilkan di kartu kolektif</label><select class="select" id="colFilterSel"></select></div>
         <div style="display:grid;gap:8px;margin-top:10px">
           <button class="btn primary" data-act="png-collective">Unduh PNG</button>
           <button class="btn" data-act="copy-all">Salin ucapan semua</button>
@@ -963,12 +965,24 @@ function cardSVG(m,idx,opt){
     tx(CX,H-46,st==="sudah_sidang"&&m.tanggalSidang?fmtD(m.tanggalSidang)+" · "+((sesiOf(m)||{}).label||""):BASE.meta.kampus,{size:15,fill:t.muted});
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Kartu '+esc(m.nama)+'"><defs>'+defs+'</defs>'+out+'</svg>';
 }
+function colList(){
+  var all=ordered().filter(function(m){return m.status==="sudah_sidang";});
+  var f=window._colFilter||"all";
+  if(f==="all")return all;
+  return all.filter(function(m){return (m.sesiId||m.tanggalSidang||"")===f;});
+}
 function collectiveSVG(opt){
-  opt=opt||{};var t=T(),W=1400,H=900,CX=W/2,fam=CARD_FONT,uid="col";
-  var list=ordered().filter(function(m){return m.status==="sudah_sidang";});
+  opt=opt||{};var t=T(),W=1400,CX=W/2,fam=CARD_FONT,uid="col";
+  var list=colList(),f=window._colFilter||"all";
+  var sesiObj=(BASE.meta.sesi||[]).find(function(x){return x.id===f;});
+  var cols=list.length>12?3:2;
+  var rows=Math.max(1,Math.ceil(list.length/cols));
+  var rowH=cols===3?68:76;
+  var H=Math.max(900,375+rows*rowH+145);
   var sz=Math.round(160-S.density),po=(0.04+S.density/100*.12).toFixed(3);
   function tx(x,y,s,o){o=o||{};var ls=o.ls||0,an=o.anchor||"middle",xx=(an==="middle"&&ls)?x-ls/2:x;
     return '<text x="'+xx.toFixed(1)+'" y="'+y.toFixed(1)+'" fill="'+(o.fill||t.ink)+'" font-family="'+fam+'" font-size="'+(o.size||16)+'" font-weight="'+(o.w||400)+'" text-anchor="'+an+'" letter-spacing="'+ls+'"'+(o.it?' font-style="italic"':'')+'>'+esc(s)+'</text>';}
+  var subLine=sesiObj?(list.length+" anggota sidang · "+fmtD(sesiObj.tanggal)+" · "+BASE.meta.kampus):(list.length+" dari "+MEMBERS.length+" anggota telah sidang proposal · "+BASE.meta.kampus);
   var s='<rect width="'+W+'" height="'+H+'" rx="'+S.radius+'" fill="'+t.cardA+'"/>'+
     '<rect x="26" y="26" width="'+(W-52)+'" height="'+(H-52)+'" rx="'+Math.max(0,S.radius-4)+'" fill="url(#'+uid+'p)" opacity="'+po+'"/>'+
     '<rect x="24" y="24" width="'+(W-48)+'" height="'+(H-48)+'" rx="'+S.radius+'" fill="none" stroke="url(#'+uid+'g)" stroke-width="'+S.frame+'"/>'+
@@ -976,17 +990,18 @@ function collectiveSVG(opt){
     tx(CX,192,"SELAMAT & SUKSES",{size:64,w:700,fill:"url(#"+uid+"g)"})+
     tx(CX,232,"UJIAN PROPOSAL SKRIPSI",{size:18,ls:8,w:700,fill:t.gold})+
     tx(CX,264,BASE.meta.prodi+" · Kelas "+BASE.meta.kelas+" «"+BASE.meta.namaKelas+"» · Angkatan "+BASE.meta.angkatan,{size:16,fill:t.ink2})+
-    tx(CX,292,list.length+" dari "+MEMBERS.length+" anggota telah sidang proposal · "+BASE.meta.kampus,{size:13,fill:t.muted})+
+    tx(CX,292,subLine,{size:13,fill:t.muted})+
     '<path d="M300,322 H'+(CX-30)+'" stroke="url(#'+uid+'g)"/><path d="M'+(CX+30)+',322 H'+(W-300)+'" stroke="url(#'+uid+'g)"/><path d="'+star(CX,322,11,8,.62)+'" fill="url(#'+uid+'g)"/>';
-  var shown=list.slice(0,12);
-  shown.forEach(function(m,i){
-    var col=i<6?0:1,row=i%6,x=col?740:120,y=380+row*76,A=acc(i);
-    s+='<circle cx="'+(x+22)+'" cy="'+(y-8)+'" r="18" fill="none" stroke="'+A+'" stroke-width="1.3"/>'+tx(x+22,y-2,String(i+1),{size:15,w:700,fill:A})+
-      tx(x+56,y-6,m.nama,{size:23,w:700,anchor:"start"})+
-      tx(x+56,y+16,(m.urutanSidang!=null?"Urutan sidang "+m.urutanSidang:"")+(S.mode==="kelas"&&m.nim?" · "+m.nim:"")+(m.kota&&(S.mode==="kelas"||m.izinTampil)?" · "+m.kota:""),{size:12.5,fill:t.muted,anchor:"start"})+
-      '<path d="M'+(x+56)+','+(y+30)+' H'+(x+520)+'" stroke="'+t.line+'"/>';
+  list.forEach(function(m,i){
+    var col=Math.floor(i/rows),row=i%rows,A=acc(i);
+    var x=cols===3?(90+col*415):(col?740:120),y=378+row*rowH;
+    var nmSize=cols===3?19:23,lineW=cols===3?335:464;
+    var subTxt=(m.tanggalSidang?fmtShort(m.tanggalSidang):"")+(m.kota&&(S.mode==="kelas"||m.izinTampil)?" · "+m.kota:"")+(S.mode==="kelas"&&m.nim?" · "+m.nim:"");
+    s+='<circle cx="'+(x+20)+'" cy="'+(y-7)+'" r="'+(cols===3?15:18)+'" fill="none" stroke="'+A+'" stroke-width="1.3"/>'+tx(x+20,y-2,String(i+1),{size:cols===3?13:15,w:700,fill:A})+
+      tx(x+48,y-6,m.nama,{size:nmSize,w:700,anchor:"start"})+
+      tx(x+48,y+15,subTxt.replace(/^ · /,""),{size:cols===3?11.5:12.5,fill:t.muted,anchor:"start"})+
+      '<path d="M'+(x+48)+','+(y+26)+' H'+(x+48+lineW)+'" stroke="'+t.line+'"/>';
   });
-  if(list.length>12)s+=tx(CX,846,"+"+(list.length-12)+" anggota lainnya",{size:14,it:true,fill:t.muted});
   if(!list.length)s+=tx(CX,480,"Belum ada anggota yang tercatat sidang.",{size:22,it:true,fill:t.muted});
   s+='<path d="M120,'+(H-116)+' H'+(W-120)+'" stroke="url(#'+uid+'g)" opacity=".6"/>'+
     tx(CX,H-76,"Semoga Allah mudahkan langkah menuju skripsi.",{size:21,it:true,fill:t.ink2})+
@@ -1187,7 +1202,21 @@ function renderGTo(){
   $("#gTo").innerHTML='<option value="">Seluruh kelas</option>'+ordered().map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.nama)+'</option>';}).join("");
   if(cur)$("#gTo").value=cur;
 }
-function renderCollective(){$("#collective").innerHTML=collectiveSVG();}
+function renderCollective(){
+  var sel=$("#colFilterSel");
+  if(sel){
+    var all=ordered().filter(function(m){return m.status==="sudah_sidang";});
+    var opts='<option value="all">Semua yang sudah UP ('+all.length+')</option>';
+    (BASE.meta.sesi||[]).slice().reverse().forEach(function(se){
+      var n=all.filter(function(m){return m.sesiId===se.id;}).length;
+      if(n)opts+='<option value="'+esc(se.id)+'">'+esc(se.label)+' · '+esc(fmtShort(se.tanggal))+' ('+n+')</option>';
+    });
+    var cur=window._colFilter||"all";
+    sel.innerHTML=opts;sel.value=cur;
+    if(!sel.dataset.bound){sel.dataset.bound="1";sel.onchange=function(){window._colFilter=this.value;$("#collective").innerHTML=collectiveSVG();};}
+  }
+  $("#collective").innerHTML=collectiveSVG();
+}
 function tickCountdown(){
   var u=upcoming(),html;
   if(!u)html='<span>Belum ada sidang terjadwal.</span> <button class="btn sm ghost" data-act="ics-all" disabled>Unduh .ics</button>';
@@ -1729,10 +1758,10 @@ function bind(){
       if(!l.length)return toast("Belum ada sidang terjadwal.","warn");
       saveBlob(new Blob([icsFor(l)],{type:"text/calendar"}),"jadwal-sidang-bedjo.ics");}
     else if(a==="ics-one"){var m=BYID[b.dataset.id];if(m)saveBlob(new Blob([icsFor([m])],{type:"text/calendar"}),"sidang-"+m.slug+".ics");}
-    else if(a==="png-collective"){var css=await fontCSS();svgToPng(collectiveSVG({fonts:css}),1400,900,2).then(function(bl){saveBlob(bl,"kartu-kolektif-bedjo.png");toast("Kartu kolektif terunduh ✦");Sound.fanfare();});}
+    else if(a==="png-collective"){var css=await fontCSS(),svg=collectiveSVG({fonts:css}),vb=svg.match(/viewBox="0 0 (\d+) (\d+)"/),w=vb?+vb[1]:1400,hh=vb?+vb[2]:900;svgToPng(svg,w,hh,2).then(function(bl){saveBlob(bl,"kartu-kolektif-bedjo.png");toast("Kartu kolektif terunduh ✦");Sound.fanfare();});}
     else if(a==="svg-collective")copyText(collectiveSVG(),"SVG kolektif");
     else if(a==="copy-all")copyText(ordered().map(function(m,i){return (i+1)+". "+m.nama+(m.urutanSidang!=null?" (urutan sidang "+m.urutanSidang+")":"");}).join("\n")+"\n\n"+pesanNow(),"Daftar nama");
-    else if(a==="wa-all")window.open("https://wa.me/?text="+encodeURIComponent("✦ Selamat & sukses sidang proposal ✦\n"+ordered().filter(function(m){return m.status==="sudah_sidang";}).map(function(m){return "• "+m.nama;}).join("\n")+"\n\n"+pesanNow()),"_blank","noopener");
+    else if(a==="wa-all")window.open("https://wa.me/?text="+encodeURIComponent("✦ Selamat & sukses sidang proposal ✦\n"+colList().map(function(m){return "• "+m.nama;}).join("\n")+"\n\n"+pesanNow()),"_blank","noopener");
     else if(a==="save-preset"){myPreset=snapshot();saveUI();toast("Preset Saya tersimpan ✦");}
     else if(a==="random"){var snap=snapshot(),tk=Object.keys(THEMES),mk=["campur","khatam","arab","mihrab","rumi"];
       S.theme=tk[(Math.random()*tk.length)|0];S.motif=mk[(Math.random()*mk.length)|0];S.density=(10+Math.random()*70)|0;
